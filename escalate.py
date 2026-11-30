@@ -73,8 +73,11 @@ def run(state_dir, send=None, out=print):
 
 def apply_callback(state_dir, cq, chat_id):
     """Turn one Telegram callback_query into a decisions.jsonl line. Returns the answer text."""
+    # Your private chat with the bot: the chat id and your user id are the same number, so a tap counts only
+    # if both the chat and the person who tapped match it. A group as TELEGRAM_CHAT_ID never passes.
     msg_chat = str(((cq.get("message") or {}).get("chat") or {}).get("id", ""))
-    if not chat_id or msg_chat != str(chat_id):
+    who = str((cq.get("from") or {}).get("id", ""))
+    if not chat_id or msg_chat != str(chat_id) or who != str(chat_id):
         return "Not allowed"
     parts = str(cq.get("data", "")).split(":")
     if len(parts) < 3 or parts[0] != "d" or parts[-1] not in ("yes", "no"):
@@ -104,7 +107,10 @@ def listen(state_dir, chat_id):
             if cq:
                 answer = apply_callback(state_dir, cq, chat_id)
                 print(answer, cq.get("data"))
-                telegram("answerCallbackQuery", {"callback_query_id": cq["id"], "text": answer})
+                try:
+                    telegram("answerCallbackQuery", {"callback_query_id": cq["id"], "text": answer})
+                except OSError as e:
+                    print("network:", e)  # the answer is already saved; the button spinner just times out
 
 
 def main(argv):

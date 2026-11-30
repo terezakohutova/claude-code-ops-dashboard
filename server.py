@@ -22,6 +22,7 @@ Guards
   - keys, task ids and project codes must exist in the current data; bodies over 16 KB are refused
 """
 import datetime as dt
+import html
 import json
 import sys
 import threading
@@ -69,6 +70,27 @@ class Handler(BaseHTTPRequestHandler):
 
     # routes
     def do_GET(self):
+        self.guard(self.get)
+
+    def do_POST(self):
+        self.guard(self.post)
+
+    def guard(self, fn):
+        """Any failure still answers: a readable error instead of a dropped connection."""
+        try:
+            fn()
+        except collect.ConfigError as e:
+            self.fail(500, str(e))
+        except Exception as e:  # noqa: BLE001
+            self.fail(500, f"{type(e).__name__}: {str(e)[:200]}")
+
+    def fail(self, code, msg):
+        if self.path.split("?")[0] in ("/", "/index.html"):
+            page = f"<!doctype html><meta charset=utf-8><title>Ops dashboard</title><h1>Ops dashboard could not load</h1><pre>{html.escape(msg)}</pre>"
+            return self.send(code, page.encode("utf-8"), "text/html; charset=utf-8")
+        self.send(code, {"ok": False, "error": msg})
+
+    def get(self):
         if not self.host_ok():
             return self.send(403, {"ok": False, "error": "host"})
         path = self.path.split("?")[0]
@@ -84,7 +106,7 @@ class Handler(BaseHTTPRequestHandler):
             return self.send(200, {"ok": True, "events": ev})
         self.send(404, {"ok": False})
 
-    def do_POST(self):
+    def post(self):
         if not self.host_ok():
             return self.send(403, {"ok": False, "error": "host"})
         if not self.origin_ok():
@@ -99,6 +121,9 @@ class Handler(BaseHTTPRequestHandler):
             return self.send(413, {"ok": False, "error": "size"})
         try:
             body = json.loads(self.rfile.read(n) or b"{}")
+        except (ValueError, RecursionError):
+            return self.send(400, {"ok": False, "error": "body must be JSON"})
+        try:
             if not isinstance(body, dict):
                 raise ValueError("body must be an object")
             data = self.fresh()
@@ -121,7 +146,10 @@ class Handler(BaseHTTPRequestHandler):
                 tid = str(body.get("id", ""))
                 if tid not in {t[2] for t in p["todo"]}:
                     raise ValueError("unknown task")
-                rec = {"at": now_iso(), "action": "todo", "id": tid, "done": bool(body.get("done", True)), "code": code}
+                done = body.get("done", True)
+                if not isinstance(done, bool):
+                    raise ValueError("done must be true or false")
+                rec = {"at": now_iso(), "action": "todo", "id": tid, "done": done, "code": code}
                 with LOCK:
                     append_jsonl(st / "actions.jsonl", rec)
                     timelog.add(st, code, 1, f"task {tid} {'done' if rec['done'] else 'reopened'}", "dashboard")

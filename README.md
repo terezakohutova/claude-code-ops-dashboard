@@ -32,7 +32,7 @@ Without the server:
 | `python escalate.py` | prints what would go to Telegram; `--send` sends, `--listen` records button taps |
 | `python timelog.py add shop 15 "supplier call"` | logs your own minutes; `python timelog.py` shows this month |
 
-Every script takes `--data DIR` and `--state DIR` (or `OPS_DATA` / `OPS_STATE`); the defaults are `data/` and `state/` next to the scripts. `collect.py` also takes `--today YYYY-MM-DD`.
+These scripts take `--data DIR` and `--state DIR` (or `OPS_DATA` / `OPS_STATE`); the defaults are `data/` and `state/` next to the scripts, so run the quick start from the repo folder (`make_sample_data.py` writes to the folder you name, relative to where you are). `collect.py` also takes `--today YYYY-MM-DD`.
 
 ## The input files
 
@@ -41,15 +41,15 @@ Every script takes `--data DIR` and `--state DIR` (or `OPS_DATA` / `OPS_STATE`);
 | File | Shape | Becomes |
 |---|---|---|
 | `projects.json` | groups, projects (name, lead agent, team, links, `snooze_until`, `hidden`), agents, time target and cap | the side menu and the project card |
-| `tasks.md` | `- [ ] shop: Reorder shipping boxes (due 2026-11-28)`; `[x]` = done | Today's tasks: due today, overdue first, undated; 7+ days late = critical |
-| `decisions.json` | `[{"key", "project", "text", "why"}]` | Decisions with Approve / Decline |
+| `tasks.md` | `- [ ] shop: Reorder shipping boxes (due 2026-11-28)`; `[x]` = done; the project code before the colon is lower case, digits and `-` | Today's tasks: due today, overdue first, undated; 7+ days late = critical |
+| `decisions.json` | `[{"key", "project", "text", "why"}]`; `key` unique, 1-50 characters of `A-Z a-z 0-9 . _ -` | Decisions with Approve / Decline (other keys are skipped and counted under Data sources) |
 | `metrics.csv` | `date,project,site,sessions,orders,revenue` (a daily web analytics export) | Visits, orders, revenue yesterday vs. the 7 days before; a 14-day sparkline; "no data yesterday" alert |
 | `mail.json` | `[{"project", "channel", "subject", "received"}]` | Mail to answer; red after `mail_late_days` |
 | `calendar.json` | `[{"date", "time", "title"}]` | This week |
 | `alerts.json` | `[{"project", "kind": "warn"/"bad", "label", "value", "action"}]` | Alerts (for things that broke) |
 | `time.csv` | `date,project,minutes,what,source` | Your time; over the cap = critical |
 
-A missing file shows as "missing" under Data sources and the rest of the page still works; a broken one shows "error". Text from these files is shown as text and never run.
+A broken `projects.json` stops `collect.py` with a message that says what is wrong, and the server shows the same message on the page. Any other missing or broken file shows as "missing" or "error" under Data sources; only its own panel stays empty. Text from these files is shown as text and never run: everything is escaped, links must be http(s), and every `<` in the data reaches the page as `\u003c`.
 
 The sample is invented: a solo operator with a Shop, a Newsletter, two clients (Client A, Client B) and a Podcast that is snoozed for ten days, so it is not on the page. All sites are `*.example`.
 
@@ -63,18 +63,18 @@ The page can change files on your disk, so the server is strict about who may cl
 - Decision keys, task ids and project codes must exist in the current data; bodies over 16 KB are refused.
 - Answers are only appended. `{"v": "undo"}` takes one back; nothing is ever deleted.
 
-The tests start the server on a free port and check each of these.
+The tests start the server on a free port and send requests that break each rule (foreign Host, missing or foreign Origin, wrong Content-Type, an oversized or deeply nested body, unknown keys); none of them writes anything.
 
 ## Telegram
 
 ```
 export TELEGRAM_TOKEN=...      # from @BotFather
-export TELEGRAM_CHAT_ID=...    # your own chat with the bot
+export TELEGRAM_CHAT_ID=...    # your private chat with the bot, not a group
 python escalate.py --send      # each critical item once (remembered in state/escalated.json)
 python escalate.py --listen    # Approve / Decline taps -> state/decisions.jsonl
 ```
 
-Only alerts of kind "bad" and open decisions go out. `--listen` accepts taps only from `TELEGRAM_CHAT_ID` and only for decisions that are still in the data. Without a token, `escalate.py` is a dry run and opens no connection.
+Only alerts of kind "bad" and open decisions go out. `--listen` accepts a tap only when both the chat and the person who tapped are `TELEGRAM_CHAT_ID` (in a private chat they are the same number), and only for decisions that are still in the data. Without a token, `escalate.py` is a dry run and opens no connection.
 
 ## Hooking up your agents
 
@@ -92,7 +92,7 @@ So the agent needs read access to `state/decisions.jsonl` and write access to it
 python -m unittest discover -s tests -v
 ```
 
-22 tests, standard library only, no network: the generator against the committed sample, collect (snooze, overdue, ticks, a missing day of metrics, time cap, missing and broken files), build (data injection, `</script>` in a task cannot break out, the `[hidden]` rule, no external resources), the server (page, Host check, Origin check, Content-Type, unknown keys, body limit, decide, undo, events, task ticks, time per click), Telegram (dry run, send once, skip answered decisions, buttons only from your chat) and the time log. CI runs them on Ubuntu and Windows with Python 3.10 and 3.13, then runs the quick start above in isolated mode.
+28 tests, standard library only, no network: the generator against the committed sample; collect (snooze, overdue, ticks, a missing day of metrics, time cap, missing and broken files, hostile values such as `inf`, wrong types, a BOM or a non-UTF-8 file, decision key rules, readable `projects.json` errors); build (data injection, no raw `<` from the data so neither `</script>` nor `<!--` can break the page, the `[hidden]` rule, no external resources); the server (page, Host, Origin, Content-Type, unknown keys, body size, deep nesting, wrong types, a broken config still answers, decide, undo, events, task ticks, time per click); Telegram (dry run, send once, skip answered decisions, taps only from you) and the time log. CI runs them on Ubuntu and Windows with Python 3.10 and 3.13, then runs the command-line steps of the quick start (everything except the server) in isolated mode.
 
 ## Where it comes from
 

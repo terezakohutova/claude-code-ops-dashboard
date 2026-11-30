@@ -105,6 +105,45 @@ class Collect(Base):
         self.assertTrue(d["META"]["sources"]["decisions"].startswith("error"))
         self.assertEqual(sum(len(p["dec"]) for p in d["P"].values()), 0)
 
+    def test_config_errors_are_readable(self):
+        cfg = json.loads((self.data / "projects.json").read_text(encoding="utf-8"))
+        for bad in ({"time": {"target_h": "<img src=x onerror=alert(1)>", "cap_h": 4}},
+                    {"projects": {"x": {"lead": "a"}}}, {"projects": []}, {"mail_late_days": "3"},
+                    {"groups": [{"id": "g", "name": "G"}]}):
+            (self.data / "projects.json").write_text(json.dumps({**cfg, **bad}), encoding="utf-8")
+            with self.assertRaises(collect.ConfigError):
+                collect.collect(self.data, self.state, TODAY)
+
+    def test_hostile_files_do_not_crash(self):
+        (self.data / "metrics.csv").write_text("date,project,site,sessions\n2026-11-29,shop\n2026-11-29,shop,x,inf\n2026-11-29,shop,x,nan\n",
+                                               encoding="utf-8")
+        (self.data / "calendar.json").write_text(json.dumps([{"date": "2026-11-30", "time": 9, "title": "a"},
+                                                             {"date": "2026-11-30", "time": "10:00", "title": "b"},
+                                                             {"date": "2026-11-30", "time": None}]), encoding="utf-8")
+        (self.data / "mail.json").write_text(json.dumps([{"project": ["shop"]}, {"project": "shop", "received": "2027-01-01"}]), encoding="utf-8")
+        (self.data / "alerts.json").write_text(json.dumps([{"project": {"a": 1}}, {"project": "shop", "label": ["x"]}]), encoding="utf-8")
+        (self.data / "tasks.md").write_bytes("﻿- [ ] shop: First line after a BOM\n".encode("utf-8"))
+        with open(self.data / "time.csv", "a", encoding="utf-8") as f:
+            f.write("2026-11-02,shop,inf,x,manual\n2026-11-02,shop,nan,x,manual\n")
+        d = self.run_collect()  # write() also refuses NaN/Infinity in data.json
+        self.assertIn("First line after a BOM", [t[0] for t in d["P"]["shop"]["todo"]])
+        self.assertEqual([w[2] for w in d["P"]["shop"]["wait"]], ["today"])  # future date is not "-32 d"
+        self.assertEqual(len(d["CAL"]), 3)
+        (self.data / "tasks.md").write_bytes("- [ ] shop: čerstvá káva".encode("cp1250"))  # not UTF-8
+        d = self.run_collect()
+        self.assertTrue(d["META"]["sources"]["tasks"].startswith("error"))
+        self.assertIn("Visits yesterday", [k[0] for k in d["P"]["shop"]["kpi"]])
+
+    def test_decision_keys_unique_and_short(self):
+        (self.data / "decisions.json").write_text(json.dumps([
+            {"key": "a" * 51, "project": "shop", "text": "too long"},
+            {"key": "same", "project": "shop", "text": "first"},
+            {"key": "same", "project": "shop", "text": "second"},
+            {"key": "has space", "project": "shop", "text": "bad"}]), encoding="utf-8")
+        d = self.run_collect()
+        self.assertEqual([x[0] for x in d["P"]["shop"]["dec"]], ["first"])
+        self.assertTrue(d["META"]["sources"]["decisions"].startswith("partial: 3 skipped"))
+
 
 class Build(Base):
     def test_inject_and_escape(self):
@@ -115,6 +154,14 @@ class Build(Base):
         self.assertEqual(html.count("</script>"), 1)  # only the template's own closing tag
         self.assertNotIn("window.OPS_API=", html)
         self.assertIn('window.OPS_API="/api"', build.render(d, "/api"))
+
+    def test_no_raw_angle_bracket_in_data(self):
+        d = self.run_collect()
+        d["P"]["shop"]["todo"].append(["<!--<script> double escape", "no date", "t-y"])
+        html = build.render(d)
+        block = html[html.index("const AG="):html.index("const API")]
+        self.assertNotIn("<", block)  # no "</script>" and no "<!--" can reach the HTML parser
+        self.assertIn("u003c!--", block)  # the "<" went out as its JSON escape
 
     def test_template_rules(self):
         tpl = build.UI.read_text(encoding="utf-8")
@@ -198,6 +245,19 @@ class Server(Base):
         self.assertEqual(c.getresponse().status, 413)
         c.close()
 
+    def test_bad_json_and_done_type(self):
+        self.assertEqual(self.req("POST", "/api/decide", "[" * 15000)[0], 400)  # deep nesting, no crash
+        d = json.loads(self.req("GET", "/api/data")[1])
+        tid = d["P"]["shop"]["todo"][0][2]
+        self.assertEqual(self.req("POST", "/api/todo", {"id": tid, "done": "false", "code": "shop"})[0], 400)
+
+    def test_broken_config_answers(self):
+        (self.data / "projects.json").write_text("{", encoding="utf-8")
+        s, b = self.req("GET", "/")
+        self.assertEqual(s, 500)
+        self.assertIn(b"projects.json is not valid", b)
+        self.assertEqual(self.req("GET", "/api/data")[0], 500)
+
     def test_todo_tick(self):
         d = json.loads(self.req("GET", "/api/data")[1])
         tid = d["P"]["shop"]["todo"][0][2]
@@ -231,8 +291,9 @@ class Escalate(Base):
 
     def test_callback(self):
         self.run_collect()
-        cq = {"data": "d:client-a-send-report:yes", "message": {"chat": {"id": 42}}}
+        cq = {"data": "d:client-a-send-report:yes", "message": {"chat": {"id": 42}}, "from": {"id": 42}}
         self.assertEqual(escalate.apply_callback(self.state, cq, "7"), "Not allowed")
+        self.assertEqual(escalate.apply_callback(self.state, {**cq, "from": {"id": 43}}, "42"), "Not allowed")
         self.assertEqual(escalate.apply_callback(self.state, {**cq, "data": "d:nope:yes"}, "42"), "No longer open")
         self.assertEqual(escalate.apply_callback(self.state, cq, "42"), "Approved")
         self.assertEqual(decided(self.state), {"client-a-send-report": "yes"})

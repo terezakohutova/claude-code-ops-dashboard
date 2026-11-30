@@ -3,4 +3,3 @@ data/
 state/
 *.jsonl
 __pycache__/
-.playwright-mcp/

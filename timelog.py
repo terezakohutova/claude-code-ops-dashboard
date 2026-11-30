@@ -10,6 +10,7 @@ Columns: date, project, minutes, what, source.
 import csv
 import datetime as dt
 import json
+import math
 import sys
 from pathlib import Path
 
@@ -22,19 +23,21 @@ FIELDS = ["date", "project", "minutes", "what", "source"]
 def add(state_dir, project, minutes, what, source="manual", day=None):
     day = day or dt.date.today()
     p = Path(state_dir) / "time" / f"{day:%Y-%m}.csv"
+    if not (math.isfinite(float(minutes)) and 0 < float(minutes) <= 24 * 60):
+        raise ValueError("minutes must be between 0 and 1440")
     p.parent.mkdir(parents=True, exist_ok=True)
     new = not p.exists()
     with p.open("a", newline="", encoding="utf-8") as f:
         w = csv.DictWriter(f, FIELDS)
         if new:
             w.writeheader()
-        w.writerow({"date": day.isoformat(), "project": project, "minutes": minutes, "what": what, "source": source})
+        w.writerow({"date": day.isoformat(), "project": project, "minutes": int(minutes) if float(minutes).is_integer() else minutes, "what": what, "source": source})
 
 
 def _rows(path):
     if not path.exists():
         return []
-    with path.open(encoding="utf-8", newline="") as f:
+    with path.open(encoding="utf-8-sig", newline="") as f:
         return list(csv.DictReader(f))
 
 
@@ -47,9 +50,11 @@ def month_hours(data_dir, state_dir, day=None):
         if not str(r.get("date", "")).startswith(month):
             continue
         try:
-            hours[r["project"]] = hours.get(r["project"], 0) + float(r["minutes"]) / 60
+            m = float(r["minutes"])
         except (KeyError, TypeError, ValueError):
             continue
+        if math.isfinite(m) and m >= 0 and isinstance(r.get("project"), str):
+            hours[r["project"]] = hours.get(r["project"], 0) + m / 60
     return hours
 
 

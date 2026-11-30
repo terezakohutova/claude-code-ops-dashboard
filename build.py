@@ -17,8 +17,9 @@ KEYS = ("AG", "P", "GROUPS", "CAL", "CFG", "META")
 
 
 def js(obj):
-    # "</" would let a value close the <script> tag; U+2028/2029 break older JS parsers.
-    return (json.dumps(obj, ensure_ascii=False).replace("</", "<\\/")
+    # Every "<" as <: no "</script>" can close the tag and no "<!--" can switch the parser into
+    # its escaped-script state and swallow the rest of the page. U+2028/2029 break older JS parsers.
+    return (json.dumps(obj, ensure_ascii=False, allow_nan=False).replace("<", "\\u003c")
             .replace("\u2028", "\\u2028").replace("\u2029", "\\u2029"))
 
 
