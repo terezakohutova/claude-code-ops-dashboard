@@ -1,0 +1,26 @@
+[
+ {
+  "key": "shop-pause-retargeting",
+  "project": "shop",
+  "text": "Pause the weakest ad set (Retargeting 30 d)",
+  "why": "Return on ad spend 0.8 for 14 days vs 2.4 for the account"
+ },
+ {
+  "key": "shop-free-shipping-60",
+  "project": "shop",
+  "text": "Raise the free-shipping threshold to 60 EUR",
+  "why": "Average order is 52 EUR; a 2-week test shows if orders grow"
+ },
+ {
+  "key": "newsletter-tuesday",
+  "project": "newsletter",
+  "text": "Move the send day from Friday to Tuesday",
+  "why": "Last 4 test sends: 41 % opens on Tuesday, 33 % on Friday"
+ },
+ {
+  "key": "client-a-send-report",
+  "project": "client-a",
+  "text": "Send the monthly report draft to Client A",
+  "why": "Draft is ready and the numbers match the ad accounts"
+ }
+]

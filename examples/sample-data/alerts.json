@@ -1,0 +1,9 @@
+[
+ {
+  "project": "shop",
+  "kind": "bad",
+  "label": "Product feed",
+  "value": "3 items rejected",
+  "action": "Fix"
+ }
+]

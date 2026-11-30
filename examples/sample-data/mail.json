@@ -1,0 +1,26 @@
+[
+ {
+  "project": "shop",
+  "channel": "mail",
+  "subject": "Question about a bulk order",
+  "received": "2026-11-29"
+ },
+ {
+  "project": "shop",
+  "channel": "form",
+  "subject": "Parcel arrived damaged",
+  "received": "2026-11-26"
+ },
+ {
+  "project": "client-a",
+  "channel": "mail",
+  "subject": "Feedback on the landing page",
+  "received": "2026-11-30"
+ },
+ {
+  "project": "newsletter",
+  "channel": "mail",
+  "subject": "Reader suggests a topic",
+  "received": "2026-11-28"
+ }
+]

@@ -1,0 +1,6 @@
+# Your own inputs and everything the dashboard writes stay out of git: they hold your tasks, mail subjects and numbers.
+data/
+state/
+*.jsonl
+__pycache__/
+.playwright-mcp/

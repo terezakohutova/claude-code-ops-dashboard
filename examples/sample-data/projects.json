@@ -1,0 +1,139 @@
+{
+ "title": "Ops dashboard",
+ "subtitle": "Sample data · solo operator",
+ "sample": true,
+ "currency": "EUR",
+ "mail_late_days": 3,
+ "time": {
+  "target_h": 2,
+  "cap_h": 4
+ },
+ "groups": [
+  {
+   "id": "own",
+   "name": "Own",
+   "ids": [
+    "shop",
+    "newsletter",
+    "podcast"
+   ]
+  },
+  {
+   "id": "clients",
+   "name": "Clients",
+   "ids": [
+    "client-a",
+    "client-b"
+   ]
+  }
+ ],
+ "agents": {
+  "shop-lead": [
+   "Shop lead",
+   "lead"
+  ],
+  "ads-agent": [
+   "Ads agent",
+   "paid ads"
+  ],
+  "copy-agent": [
+   "Copy agent",
+   "copy"
+  ],
+  "analytics-agent": [
+   "Analytics agent",
+   "numbers"
+  ],
+  "editor-agent": [
+   "Editor agent",
+   "lead"
+  ],
+  "research-agent": [
+   "Research agent",
+   "research"
+  ],
+  "account-agent": [
+   "Account agent",
+   "lead"
+  ],
+  "report-agent": [
+   "Report agent",
+   "reports"
+  ],
+  "audio-agent": [
+   "Audio agent",
+   "lead"
+  ]
+ },
+ "projects": {
+  "shop": {
+   "name": "Shop",
+   "lead": "shop-lead",
+   "team": [
+    "shop-lead",
+    "ads-agent",
+    "copy-agent",
+    "analytics-agent"
+   ],
+   "links": [
+    [
+     "Shop",
+     "https://shop.example"
+    ],
+    [
+     "Admin",
+     "https://shop.example/admin"
+    ]
+   ]
+  },
+  "newsletter": {
+   "name": "Newsletter",
+   "lead": "editor-agent",
+   "team": [
+    "editor-agent",
+    "copy-agent",
+    "research-agent"
+   ],
+   "links": [
+    [
+     "Archive",
+     "https://newsletter.example"
+    ]
+   ]
+  },
+  "podcast": {
+   "name": "Podcast",
+   "lead": "audio-agent",
+   "team": [
+    "audio-agent",
+    "research-agent"
+   ],
+   "snooze_until": "2026-12-10",
+   "links": []
+  },
+  "client-a": {
+   "name": "Client A",
+   "lead": "account-agent",
+   "team": [
+    "account-agent",
+    "ads-agent",
+    "report-agent"
+   ],
+   "links": [
+    [
+     "Site",
+     "https://client-a.example"
+    ]
+   ]
+  },
+  "client-b": {
+   "name": "Client B",
+   "lead": "account-agent",
+   "team": [
+    "account-agent",
+    "copy-agent"
+   ],
+   "links": []
+  }
+ }
+}
