@@ -105,10 +105,12 @@ def load_config(data_dir):
         need(isinstance(pr.get("name"), str) and pr["name"], f'project "{pid}" needs a "name"')
         need(isinstance(pr.get("lead", ""), str), f'project "{pid}": "lead" must be a string')
         need(isinstance(pr.get("team", []), list) and all(isinstance(a, str) for a in pr.get("team", [])), f'project "{pid}": "team" must be a list of strings')
-        need(pr.get("snooze_until") in (None, "") or date(pr["snooze_until"]) is not None, f'project "{pid}": "snooze_until" must be YYYY-MM-DD')
+        need(pr.get("snooze_until") in (None, "") or (isinstance(pr["snooze_until"], str) and re.fullmatch(r"\d{4}-\d{2}-\d{2}", pr["snooze_until"])
+                                                       and date(pr["snooze_until"]) is not None), f'project "{pid}": "snooze_until" must be YYYY-MM-DD')
         links = pr.get("links", [])
         need(isinstance(links, list) and all(isinstance(x, list) and len(x) == 2 and all(isinstance(y, str) for y in x) for x in links),
              f'project "{pid}": "links" must be a list of ["label", "https://..."] pairs')
+    need(isinstance(cfg.get("groups", []), list), '"groups" must be a list')
     for g in cfg.get("groups", []):
         need(isinstance(g, dict) and isinstance(g.get("id"), str) and isinstance(g.get("name"), str) and isinstance(g.get("ids"), list),
              'each group needs "id", "name" and a list "ids"')
@@ -324,6 +326,8 @@ def collect(data_dir, state_dir, today=None):
     def time():
         hours = timelog.month_hours(data_dir, state_dir, today)
         src.status["time"] = "ok" if (Path(data_dir) / "time.csv").exists() or (Path(state_dir) / "time").exists() else "missing"
+        if not all(math.isfinite(v) for v in hours.values()):
+            raise ValueError("a project's total minutes are out of range")
         for pid in P:
             P[pid]["time"] = round(hours.get(pid, 0), 2)
             if P[pid]["time"] > cap:

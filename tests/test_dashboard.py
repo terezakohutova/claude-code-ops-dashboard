@@ -109,7 +109,8 @@ class Collect(Base):
         cfg = json.loads((self.data / "projects.json").read_text(encoding="utf-8"))
         for bad in ({"time": {"target_h": "<img src=x onerror=alert(1)>", "cap_h": 4}},
                     {"projects": {"x": {"lead": "a"}}}, {"projects": []}, {"mail_late_days": "3"},
-                    {"groups": [{"id": "g", "name": "G"}]}):
+                    {"groups": [{"id": "g", "name": "G"}]}, {"groups": 5},
+                    {"projects": {"x": {"name": "X", "snooze_until": "2026-12-31<b>"}}}):
             (self.data / "projects.json").write_text(json.dumps({**cfg, **bad}), encoding="utf-8")
             with self.assertRaises(collect.ConfigError):
                 collect.collect(self.data, self.state, TODAY)
@@ -133,6 +134,12 @@ class Collect(Base):
         d = self.run_collect()
         self.assertTrue(d["META"]["sources"]["tasks"].startswith("error"))
         self.assertIn("Visits yesterday", [k[0] for k in d["P"]["shop"]["kpi"]])
+
+    def test_time_overflow_is_a_source_error(self):
+        with open(self.data / "time.csv", "a", encoding="utf-8") as f:
+            f.write("2026-11-29,shop,1e308,x,manual\n" * 400)  # each value finite, the sum is not
+        d = self.run_collect()
+        self.assertTrue(d["META"]["sources"]["time"].startswith("error"))
 
     def test_decision_keys_unique_and_short(self):
         (self.data / "decisions.json").write_text(json.dumps([

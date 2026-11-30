@@ -251,8 +251,8 @@ function render() {
 
   const D = decs(sc), openD = D.filter(x => !st.answered[x.k]), W = waits(sc), T = todos(sc), A = alertList(sc);
   const hours = sc.reduce((n, id) => n + (P[id].time || 0), 0), tgt = TARGET * sc.length;
-  let visits = null, vch = "";
-  sc.forEach(id => { const k = P[id].kpi.find(k => k[0].startsWith("Visits")); const v = k ? String(k[1]).replace(/\s/g, "") : ""; if (/^\d+$/.test(v)) { visits = (visits || 0) + Number(v); vch = sc.length === 1 ? k[2] : ""; } });
+  let visits = null, vch = "", vmiss = 0;
+  sc.forEach(id => { const k = P[id].kpi.find(k => k[0].startsWith("Visits")); const v = k ? String(k[1]).replace(/\s/g, "") : ""; if (/^\d+$/.test(v)) { visits = (visits || 0) + Number(v); vch = sc.length === 1 ? k[2] : ""; } else if (k) vmiss++; });
   const bad = A.filter(a => a.kind === "bad").length, late = W.filter(w => w.late).length;
   document.getElementById("kpis").innerHTML = [
     ["Decisions", openD.length, "", "#decisions", openD.length],
@@ -260,7 +260,7 @@ function render() {
     ["Today's tasks", T.filter(t => !st.ticked[t.tid]).length, "", "#tasks", 0],
     ["Alerts", A.length, bad ? `${bad} critical` : "", "#alerts", bad],
     ["Your time", `${fmt(hours)}<small>/ ${tgt} h</small>`, "this month", "#time", hours > tgt],
-    ["Visits", visits == null ? NA : visits.toLocaleString("en-GB"), visits == null ? "no data" : (vch || "yesterday"), "#results", 0],
+    ["Visits", visits == null ? NA : visits.toLocaleString("en-GB"), visits == null ? "no data" : (vch || (vmiss ? `yesterday · ${vmiss} without data` : "yesterday")), "#results", 0],
   ].map(([l, v, dd, h, hot]) => `<a class="kpi${hot ? " hot" : ""}" href="${h}"><span class="lbl">${l}</span><span class="v num">${v}</span><span class="d">${esc(dd)}</span></a>`).join("");
 
   /* Decisions */
