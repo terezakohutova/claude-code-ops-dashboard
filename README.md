@@ -1,3 +1,5 @@
+<img src=".github/brand/header.png" alt="Acc. No. 009 · Ops Dashboard: One local page for a solo operator: decisions to approve, today's tasks, results, time per project." width="100%">
+
 # Claude Code ops dashboard
 
 One local page for a solo operator who runs several projects with AI agents. It shows what is waiting for you today: decisions your agents proposed (Approve / Decline), today's tasks, mail to answer, the week ahead, one key number per project with its last 14 days, your own hours per project against a target and a cap, and alerts. Critical alerts and open decisions can also go to Telegram, with the same Approve / Decline buttons.
@@ -101,3 +103,7 @@ This is the public, generalised version of the dashboard I run every morning acr
 ## License
 
 MIT, see [LICENSE](LICENSE).
+
+---
+
+<sub>Acc. No. 009 in <a href="https://github.com/terezakohutova">Tereza Kohutová's collection</a> of tested tools for marketing work with Claude Code.</sub>
