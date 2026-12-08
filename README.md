@@ -1,4 +1,4 @@
-<img src=".github/brand/header.png" alt="Acc. No. 009 · Ops Dashboard: One local page for a solo operator: decisions to approve, today's tasks, results, time per project." width="100%">
+<img src=".github/brand/header.png" alt="Ops Dashboard: One local page for a solo operator: decisions to approve, today's tasks, results, time per project." width="100%">
 
 # Claude Code ops dashboard
 
@@ -106,4 +106,4 @@ MIT, see [LICENSE](LICENSE).
 
 ---
 
-<sub>Acc. No. 009 in <a href="https://github.com/terezakohutova">Tereza Kohutová's collection</a> of tested tools for marketing work with Claude Code.</sub>
+<sub>Part of <a href="https://github.com/terezakohutova">Tereza Kohutová's collection</a> of tested tools for marketing work with Claude Code.</sub>
